@@ -1,0 +1,7 @@
+test,scenario,expected,actual,result
+T1 normal,"Send 100 events, consumer running","processed=100, backlog=0, sum(per-video)=100","processed=100, backlog=0, per-video-sum=100",PASS
+T1b archive,Batches archived,archived_files>=10 (100 events / batch of 10),archived_files=10,PASS
+T2a paused backlog,"Pause consumer, burst 500","processed=0, backlog=500","processed=0, backlog=500",PASS
+T2b recovery,Resume consumer,"backlog=0, processed=500, no loss, recovery time recorded","backlog=0, processed=500, recovery_ms=184",PASS
+T2c counts,Per-video totals after recovery,sum(per-video)=500=sent,"sum=500, sent=500",PASS
+T3 bad message,20 valid + 1 malformed,"processed=20, failed=1, consumer keeps running","processed=20, failed=1",PASS

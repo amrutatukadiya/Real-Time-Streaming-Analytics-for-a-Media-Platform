@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Streaming Analytics Dashboard</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mut:#667085;--line:#e3e6eb;--acc:#2563eb;--ok:#15803d;--bad:#b91c1c;--warn:#b45309}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:18px 24px;background:var(--card);border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:20px}.sub{color:var(--mut);font-size:13px;margin-top:4px}
+.tag{display:inline-block;background:#fef3c7;color:var(--warn);padding:2px 8px;border-radius:99px;font-size:12px;margin-right:6px}
+main{max-width:1000px;margin:20px auto;padding:0 16px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{border:1px solid var(--line);background:#fff;padding:8px 14px;border-radius:8px;font:inherit;cursor:pointer}
+button.p{background:var(--acc);color:#fff;border-color:var(--acc)}button.d{color:var(--bad)}
+input{width:90px;padding:7px;border:1px solid var(--line);border-radius:8px;font:inherit}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.k{border:1px solid var(--line);border-radius:8px;padding:10px}.k b{display:block;font-size:24px}.k span{color:var(--mut);font-size:12px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+th{color:var(--mut);font-weight:500;font-size:13px}.bar{height:8px;background:var(--acc);border-radius:4px}
+#state{font-weight:600}.paused{color:var(--bad)}.running{color:var(--ok)}
+</style></head><body>
+<header><h1>Real-Time Viewer Analytics</h1>
+<div class="sub"><span class="tag" id="mode">…</span><span class="tag" id="amode">…</span> Synthetic data only</div></header>
+<main>
+<section class="card"><div class="row">
+ <label>Events <input id="n" type="number" value="100" min="1" max="5000"></label>
+ <button class="p" onclick="post('generate',{count:+n.value})">Generate events</button>
+ <button onclick="post('generate',{count:500})">Burst (500)</button>
+ <button onclick="post('pause')">⏸ Pause consumer</button>
+ <button onclick="post('resume')">▶ Resume consumer</button>
+ <button class="d" onclick="post('poison')">Inject bad message</button>
+ <button onclick="post('reset')">Reset</button>
+</div><p class="sub">Consumer: <span id="state">…</span></p></section>
+<section class="card kpis">
+ <div class="k"><b id="sent">0</b><span>Events sent</span></div>
+ <div class="k"><b id="processed">0</b><span>Processed</span></div>
+ <div class="k"><b id="backlog">0</b><span>Queue backlog</span></div>
+ <div class="k"><b id="failed">0</b><span>Failed (dead-letter)</span></div>
+ <div class="k"><b id="batches">0</b><span>Batches</span></div>
+ <div class="k"><b id="files">0</b><span>Archived files</span></div>
+ <div class="k"><b id="rec">–</b><span>Backlog recovery (ms)</span></div>
+</section>
+<section class="card"><b>Per-video statistics</b>
+<table><thead><tr><th>Video</th><th>Play</th><th>Pause</th><th>Buffer</th><th>Complete</th><th>Total</th><th></th></tr></thead>
+<tbody id="rows"></tbody></table></section>
+<section class="card"><b>Dead-letter (last 5)</b><pre id="dl" class="sub">none</pre></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+async function post(p,b){await fetch('/api/'+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});load()}
+async function load(){
+ const s=await (await fetch('/api/stats')).json();
+ $('mode').textContent='Queue: '+s.mode;$('amode').textContent='Archive: '+s.archive_mode;
+ $('state').textContent=s.paused?'PAUSED':'RUNNING';$('state').className=s.paused?'paused':'running';
+ for(const k of ['sent','processed','backlog','failed','batches']) $(k).textContent=s[k];
+ $('files').textContent=s.archived_files;$('rec').textContent=s.recovery_ms??'–';
+ const max=Math.max(1,...Object.values(s.per_video).map(v=>v.total));
+ $('rows').innerHTML=Object.entries(s.per_video).sort().map(([v,c])=>
+  `<tr><td>${v}</td><td>${c.play||0}</td><td>${c.pause||0}</td><td>${c.buffer||0}</td><td>${c.complete||0}</td><td><b>${c.total}</b></td><td style="width:20%"><div class="bar" style="width:${c.total/max*100}%"></div></td></tr>`).join('');
+ $('dl').textContent=s.dead_letter.length?s.dead_letter.join('\n'):'none';
+}
+setInterval(load,500);load();
+</script></body></html>

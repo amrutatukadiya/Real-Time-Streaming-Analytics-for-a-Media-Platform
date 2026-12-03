@@ -1,0 +1,44 @@
+[
+  {
+    "test": "T1 normal",
+    "scenario": "Send 100 events, consumer running",
+    "expected": "processed=100, backlog=0, sum(per-video)=100",
+    "actual": "processed=100, backlog=0, per-video-sum=100",
+    "result": "PASS"
+  },
+  {
+    "test": "T1b archive",
+    "scenario": "Batches archived",
+    "expected": "archived_files>=10 (100 events / batch of 10)",
+    "actual": "archived_files=10",
+    "result": "PASS"
+  },
+  {
+    "test": "T2a paused backlog",
+    "scenario": "Pause consumer, burst 500",
+    "expected": "processed=0, backlog=500",
+    "actual": "processed=0, backlog=500",
+    "result": "PASS"
+  },
+  {
+    "test": "T2b recovery",
+    "scenario": "Resume consumer",
+    "expected": "backlog=0, processed=500, no loss, recovery time recorded",
+    "actual": "backlog=0, processed=500, recovery_ms=184",
+    "result": "PASS"
+  },
+  {
+    "test": "T2c counts",
+    "scenario": "Per-video totals after recovery",
+    "expected": "sum(per-video)=500=sent",
+    "actual": "sum=500, sent=500",
+    "result": "PASS"
+  },
+  {
+    "test": "T3 bad message",
+    "scenario": "20 valid + 1 malformed",
+    "expected": "processed=20, failed=1, consumer keeps running",
+    "actual": "processed=20, failed=1",
+    "result": "PASS"
+  }
+]

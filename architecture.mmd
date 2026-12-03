@@ -1,0 +1,8 @@
+flowchart LR
+  D[Dashboard<br/>HTML/JS] -->|Generate / Pause / Resume| A[Flask API<br/>backend/app.py]
+  A -->|send_batch| Q[(SQS queue<br/>Floci or simulated)]
+  Q -->|receive 10 msgs| C[Consumer thread<br/>batch processor]
+  C -->|update| S[Per-video stats<br/>+ dedupe by event_id]
+  C -->|bad JSON| DL[Dead-letter list]
+  C -->|batch-N.json| S3[(S3 archive<br/>Floci or local folder)]
+  D -.->|poll /api/stats every 0.5s| A
